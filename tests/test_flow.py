@@ -9,7 +9,7 @@ from app.main import app
 
 TZ = config.TZ
 SECRET = {"X-Telegram-Bot-Api-Secret-Token": config.WEBHOOK_SECRET}
-AUTH = ("admin", "pw")
+LOGIN = {"username": "admin", "password": "pw"}
 CHAT = -1001234
 _msg_id = 0
 
@@ -64,24 +64,28 @@ def test_full_flow():
         mid = send(client, 4, "Sena", "መውጫ", t(9, 17, 0))
         send(client, 4, "Sena", "መውጫ 5:15", t(9, 17, 0), edited_id=mid)
 
-        assert client.get("/").status_code == 401
-        day8 = client.get("/?d=2026-12-08", auth=AUTH)
+        # not signed in: sent to the sign-in page
+        r = client.get("/?d=2026-12-08", follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"].startswith("/login?next=")
+        r = client.post("/login", data={**LOGIN, "next": "/?d=2026-12-08"}, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/?d=2026-12-08"
+        day8 = client.get("/?d=2026-12-08")
         assert day8.status_code == 200
         assert "4:45 PM" in day8.text  # Zahzah's written time
         assert "Simon tegegn Bagro" in day8.text
 
-        day9 = client.get("/?d=2026-12-09", auth=AUTH)
+        day9 = client.get("/?d=2026-12-09")
         assert "12:30 PM" in day9.text and "1:30 PM" in day9.text  # Samii's lunch
         assert "8h 28m" in day9.text  # 8:02-12:30 + 13:30-17:30
         assert "5:15 PM" in day9.text  # Sena's edited check-out
 
-        assert client.get("/month?m=2026-12", auth=AUTH).status_code == 200
-        assert client.get("/member/1?m=2026-12", auth=AUTH).status_code == 200
-        assert client.get("/members", auth=AUTH).status_code == 200
-        log = client.get("/log?d=2026-12-09", auth=AUTH)
+        assert client.get("/month?m=2026-12").status_code == 200
+        assert client.get("/member/1?m=2026-12").status_code == 200
+        assert client.get("/members").status_code == 200
+        log = client.get("/log?d=2026-12-09")
         assert "random chat" not in log.text
 
-        csv = client.get("/export.csv?m=2026-12", auth=AUTH)
+        csv = client.get("/export.csv?m=2026-12")
         assert csv.status_code == 200
         text = csv.content.decode("utf-8-sig")
         assert "2026-12-09,Samii,1,@samii_1,8:02 AM,12:30 PM,1:30 PM,5:30 PM,8.47,0," in text
@@ -89,7 +93,7 @@ def test_full_flow():
         # names come with @username and Telegram ID everywhere
         assert "@samii_1" in day9.text and "ID 1" in day9.text
         assert "@samii_1" in log.text
-        month = client.get("/month?m=2026-12", auth=AUTH)
+        month = client.get("/month?m=2026-12")
         assert "@zahzah_3" in month.text and "ID 3" in month.text
 
         # importing history (no username) must not erase a known username

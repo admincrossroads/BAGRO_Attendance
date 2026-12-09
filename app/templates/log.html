@@ -1,30 +1,38 @@
 {% extends "base.html" %}
-{% from "_macros.html" import who %}
+{% from "_macros.html" import who, icon %}
 {% block title %}Message log{% endblock %}
-{% block content %}
-<div class="head">
-  <h1>Message log · {{ day.strftime('%d %B %Y') }}</h1>
-  <form class="pager" method="get" action="/log">
-    <a href="/log?d={{ prev.isoformat() }}">&larr;</a>
-    <input type="date" name="d" value="{{ day.isoformat() }}" onchange="this.form.submit()">
-    {% if next %}<a href="/log?d={{ next.isoformat() }}">&rarr;</a>{% endif %}
-  </form>
+
+{% block heading %}
+<h1>Message log</h1>
+<div class="sub">{{ day.strftime('%A, %d %B %Y') }} · {{ rows|length }} message{{ 's' if rows|length != 1 }} counted</div>
+{% endblock %}
+
+{% block actions %}
+<div class="seg">
+  <a href="/log?d={{ prev.isoformat() }}" title="Previous day" aria-label="Previous day">{{ icon('left') }}</a>
+  <a href="{{ '/log?d=' ~ next.isoformat() if next else '#' }}" class="{{ 'disabled' if not next }}" title="Next day" aria-label="Next day">{{ icon('right') }}</a>
 </div>
-<p class="muted">Every check-in/out message the bot recorded. "Counted at" differs from "Sent" when the member wrote a time in the message.</p>
+<form method="get" action="/log"><input class="date-input" type="date" name="d" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}" onchange="this.form.submit()" aria-label="Pick a date"></form>
+{% endblock %}
+
+{% block content %}
 <div class="card">
-<table>
-  <thead><tr><th>Sent</th><th>Name</th><th>Message</th><th>Type</th><th>Counted at</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr>
-    <td class="num">{{ r.sent|t }}</td>
-    <td>{{ who(r, "/member/%s?m=%s"|format(r.user_id, day.strftime('%Y-%m'))) }}</td>
-    <td>{{ r.text }}</td>
-    <td>{% if r.kind == 'in' %}<span class="pill in">Check-in</span>{% else %}<span class="pill left">Check-out</span>{% endif %}</td>
-    <td class="num">{% if r.reported %}<b>{{ r.at|t }}</b>{% else %}{{ r.at|t }}{% endif %}</td>
-  </tr>
-  {% else %}<tr><td colspan="5" class="muted">No messages.</td></tr>{% endfor %}
-  </tbody>
-</table>
+  <div class="card-head"><h2>Every check-in and check-out the bot recorded</h2><span class="hint">"Counted at" differs from "Sent" when the member wrote a time</span></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Sent</th><th>Member</th><th>Message</th><th>Type</th><th>Counted at</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="num muted">{{ r.sent|t }}</td>
+      <td>{{ who(r, "/member/%s?m=%s"|format(r.user_id, day.strftime('%Y-%m'))) }}</td>
+      <td>{{ r.text }}</td>
+      <td>{% if r.kind == 'in' %}<span class="pill in plain">Check-in</span>{% else %}<span class="pill left plain">Check-out</span>{% endif %}</td>
+      <td class="num">{% if r.reported %}<b>{{ r.at|t }}</b> <span class="tag info">written time</span>{% else %}{{ r.at|t }}{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">{{ icon('inbox') }}No check-in or check-out messages on this day.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
 </div>
 {% endblock %}

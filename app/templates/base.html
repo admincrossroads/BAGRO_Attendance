@@ -1,75 +1,41 @@
-<!DOCTYPE html>
+{% from "_macros.html" import icon %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123420">
 <title>{% block title %}Attendance{% endblock %} · B-Agro</title>
-<style>
-  :root {
-    --bg: #f6f7f5; --card: #fff; --ink: #1d2420; --muted: #67706a; --line: #e3e6e2;
-    --brand: #2f7d4a; --brand-soft: #e6f2ea;
-    --in: #2f7d4a; --lunch: #b7791f; --left: #4a5568; --absent: #c0392b;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans Ethiopic", "Nyala", sans-serif; background: var(--bg); color: var(--ink); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); }
-  .bar { max-width: 1200px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
-  .logo { font-weight: 700; font-size: 16px; color: var(--brand); }
-  nav a { color: var(--muted); text-decoration: none; margin-right: 16px; padding: 6px 0; border-bottom: 2px solid transparent; }
-  nav a.on, nav a:hover { color: var(--ink); border-color: var(--brand); }
-  main { max-width: 1200px; margin: 0 auto; padding: 20px; }
-  h1 { font-size: 22px; margin: 0; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-  .pager { display: flex; gap: 8px; align-items: center; }
-  .btn, .pager a, .pager input, button { font: inherit; padding: 6px 12px; border: 1px solid var(--line); background: var(--card); border-radius: 6px; color: var(--ink); text-decoration: none; cursor: pointer; }
-  .btn:hover, .pager a:hover { border-color: var(--brand); }
-  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
-  .tile .n { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .tile .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; background: #fafbfa; position: sticky; top: 0; }
-  tr:last-child td { border-bottom: 0; }
-  td.num { font-variant-numeric: tabular-nums; }
-  a.name { color: var(--ink); font-weight: 600; text-decoration: none; }
-  a.name:hover { color: var(--brand); text-decoration: underline; }
-  .name { font-weight: 600; }
-  .who { display: inline-flex; flex-direction: column; line-height: 1.25; }
-  .ids { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .ids a { color: var(--muted); text-decoration: none; }
-  .ids a:hover { color: var(--brand); text-decoration: underline; }
-  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-  .pill.in { background: #e6f2ea; color: var(--in); }
-  .pill.lunch { background: #fbf1df; color: var(--lunch); }
-  .pill.left { background: #edf0f3; color: var(--left); }
-  .pill.absent { background: #fbe9e7; color: var(--absent); }
-  .late { color: var(--absent); font-weight: 600; }
-  .flag { color: var(--lunch); font-size: 12px; }
-  .muted { color: var(--muted); }
-  .written { border-bottom: 1px dotted var(--muted); cursor: help; }
-  .grid td { padding: 6px 4px; text-align: center; font-size: 12px; }
-  .grid th { padding: 6px 4px; text-align: center; }
-  .grid td:first-child, .grid th:first-child { text-align: left; padding-left: 12px; position: sticky; left: 0; background: var(--card); }
-  .c { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 4px; }
-  .c.ok { background: #cfe8d7; } .c.late { background: #f6d9a8; color: var(--ink); font-weight: 400; } .c.no { background: #f1f2f0; } .c.flag { background: #f5c6c0; }
-  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 10px 0; flex-wrap: wrap; }
-  .legend .c { width: 14px; height: 14px; vertical-align: middle; margin-right: 4px; }
-  form.inline { display: inline; }
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b8a4b'/%3E%3Cpath d='M8 25c0-10 6-16 17-17 0 11-7 17-17 17Zm0 0 9-9' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
 </head>
 <body>
-<header><div class="bar">
-  <span class="logo">B-Agro Attendance</span>
-  <nav>
-    <a href="/" class="{{ 'on' if nav == 'day' }}">Daily</a>
-    <a href="/month" class="{{ 'on' if nav == 'month' }}">Monthly</a>
-    <a href="/log" class="{{ 'on' if nav == 'log' }}">Message log</a>
-    <a href="/members" class="{{ 'on' if nav == 'members' }}">Members</a>
-  </nav>
-</div></header>
-<main>{% block content %}{% endblock %}</main>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="/">
+      <span class="brand-mark">{{ icon('leaf') }}</span>
+      <span><b>B-Agro</b><small>Attendance</small></span>
+    </a>
+    <div class="nav-label">Overview</div>
+    <nav class="nav">
+      <a href="/" class="{{ 'on' if nav == 'day' }}">{{ icon('today') }}<span>Daily</span></a>
+      <a href="/month" class="{{ 'on' if nav == 'month' }}">{{ icon('month') }}<span>Monthly</span></a>
+      <a href="/log" class="{{ 'on' if nav == 'log' }}">{{ icon('log') }}<span>Message log</span></a>
+      <a href="/members" class="{{ 'on' if nav == 'members' }}">{{ icon('people') }}<span>Members</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="who-me"><b>{{ config.DASHBOARD_USER }}</b><small>Signed in</small></div>
+      <form method="post" action="/logout">
+        <button class="icon-btn" title="Sign out" aria-label="Sign out">{{ icon('logout') }}</button>
+      </form>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div>{% block heading %}{% endblock %}</div>
+      <div class="controls">{% block actions %}{% endblock %}</div>
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
 </body>
 </html>

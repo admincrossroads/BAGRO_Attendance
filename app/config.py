@@ -42,6 +42,8 @@ ALLOWED_CHAT_IDS = {
 
 DASHBOARD_USER = os.getenv("DASHBOARD_USER", "admin")
 DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")
+# Optional: key for signing login cookies. If unset it's derived from the password and bot token.
+SESSION_SECRET = os.getenv("SESSION_SECRET", "")
 
 # Working day rules.
 WORK_START = _time(os.getenv("WORK_START", "08:30"))

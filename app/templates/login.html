@@ -1,0 +1,88 @@
+{% from "_macros.html" import icon %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123420">
+<meta name="robots" content="noindex">
+<title>Sign in · B-Agro Attendance</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b8a4b'/%3E%3Cpath d='M8 25c0-10 6-16 17-17 0 11-7 17-17 17Zm0 0 9-9' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+</head>
+<body class="login-page">
+  <div class="dialog" role="dialog" aria-labelledby="login-title" aria-describedby="login-lead">
+    <div class="brand-mark">{{ icon('leaf') }}</div>
+    <h1 id="login-title">B-Agro Attendance</h1>
+    <p class="lead" id="login-lead">Sign in to view the team's attendance</p>
+
+    {% if not configured %}
+      <div class="alert warn" role="alert">{{ icon('alert') }}<span>The dashboard has no password yet. Set <b>DASHBOARD_PASSWORD</b> in Render's Environment settings, then reload this page.</span></div>
+    {% elif error %}
+      <div class="alert error" role="alert">{{ icon('alert') }}<span>{{ error }}</span></div>
+    {% endif %}
+
+    <form method="post" action="/login" id="login-form" novalidate>
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="username">Username</label>
+        <div class="input-wrap">
+          <span class="lead-icon">{{ icon('user') }}</span>
+          <input class="input {{ 'bad' if error }}" id="username" name="username" autocomplete="username" required
+                 value="{{ user }}" {{ 'autofocus' if not user }} {{ 'disabled' if not configured }}>
+        </div>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <span class="lead-icon">{{ icon('lock') }}</span>
+          <input class="input {{ 'bad' if error }}" id="password" name="password" type="password" autocomplete="current-password" required
+                 {{ 'autofocus' if user }} {{ 'disabled' if not configured }}>
+          <button type="button" class="peek" id="peek" aria-label="Show password" title="Show password">
+            <span data-show>{{ icon('eye') }}</span><span data-hide hidden>{{ icon('eye-off') }}</span>
+          </button>
+        </div>
+        <div class="caps" id="caps">Caps Lock is on</div>
+      </div>
+      <button class="submit" type="submit" id="submit" {{ 'disabled' if not configured }}>
+        <span>Sign in</span>{{ icon('arrow') }}
+      </button>
+    </form>
+    <p class="dialog-foot">You'll stay signed in on this device for 14 days.</p>
+  </div>
+
+<script>
+  (function () {
+    var pw = document.getElementById("password");
+    var peek = document.getElementById("peek");
+    peek.addEventListener("click", function () {
+      var show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      peek.querySelector("[data-show]").hidden = show;
+      peek.querySelector("[data-hide]").hidden = !show;
+      peek.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      peek.title = peek.getAttribute("aria-label");
+      pw.focus();
+    });
+    var caps = document.getElementById("caps");
+    ["keydown", "keyup"].forEach(function (ev) {
+      pw.addEventListener(ev, function (e) {
+        if (e.getModifierState) caps.classList.toggle("on", e.getModifierState("CapsLock"));
+      });
+    });
+    var form = document.getElementById("login-form");
+    form.addEventListener("submit", function (e) {
+      var u = document.getElementById("username");
+      if (!u.value.trim() || !pw.value) {
+        e.preventDefault();
+        (u.value.trim() ? pw : u).focus();
+        (u.value.trim() ? pw : u).classList.add("bad");
+        return;
+      }
+      var b = document.getElementById("submit");
+      b.disabled = true;
+      b.querySelector("span").textContent = "Signing in…";
+    });
+  })();
+</script>
+</body>
+</html>

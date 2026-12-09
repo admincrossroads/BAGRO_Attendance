@@ -1,56 +1,75 @@
 {% extends "base.html" %}
-{% from "_macros.html" import who %}
+{% from "_macros.html" import who, status_pill, timeline, timeline_scale, icon %}
 {% block title %}{{ day.strftime('%a %d %b %Y') }}{% endblock %}
-{% block content %}
-<div class="head">
-  <h1>{{ "Today" if is_today else day.strftime('%A') }}, {{ day.strftime('%d %B %Y') }}</h1>
-  <form class="pager" method="get" action="/">
-    <a href="/?d={{ prev.isoformat() }}">&larr;</a>
-    <input type="date" name="d" value="{{ day.isoformat() }}" onchange="this.form.submit()">
-    {% if next %}<a href="/?d={{ next.isoformat() }}">&rarr;</a>{% endif %}
-    {% if not is_today %}<a href="/">Today</a>{% endif %}
-  </form>
-</div>
 
+{% block heading %}
+<h1>{{ "Today" if is_today else day.strftime('%A') }}</h1>
+<div class="sub">{{ day.strftime('%A, %d %B %Y') }}{% if is_today %} · updated {{ now|t }}{% endif %}</div>
+{% endblock %}
+
+{% block actions %}
+<div class="seg">
+  <a href="/?d={{ prev.isoformat() }}" title="Previous day" aria-label="Previous day">{{ icon('left') }}</a>
+  <a href="{{ '/?d=' ~ next.isoformat() if next else '#' }}" class="{{ 'disabled' if not next }}" title="Next day" aria-label="Next day">{{ icon('right') }}</a>
+</div>
+<form method="get" action="/"><input class="date-input" type="date" name="d" value="{{ day.isoformat() }}" max="{{ today.isoformat() }}" onchange="this.form.submit()" aria-label="Pick a date"></form>
+{% if not is_today %}<a class="btn" href="/">Today</a>{% endif %}
+{% endblock %}
+
+{% block content %}
+{% set pct = (100 * counts.present / counts.total)|round|int if counts.total else 0 %}
 <div class="tiles">
-  <div class="tile"><div class="n">{{ counts.present }}<span class="muted" style="font-size:16px"> / {{ counts.total }}</span></div><div class="l">Came in</div></div>
+  <div class="tile hero">
+    <div class="k">Came in</div>
+    <div class="v">{{ counts.present }} <small>of {{ counts.total }}</small></div>
+    <div class="bar"><span style="width: {{ pct }}%"></span></div>
+  </div>
   {% if is_today %}
-  <div class="tile"><div class="n" style="color:var(--in)">{{ counts.in }}</div><div class="l">In now</div></div>
-  <div class="tile"><div class="n" style="color:var(--lunch)">{{ counts.lunch }}</div><div class="l">At lunch</div></div>
-  <div class="tile"><div class="n" style="color:var(--left)">{{ counts.left }}</div><div class="l">Left</div></div>
+  <div class="tile" style="--c: var(--g-600)"><div class="k"><i></i>In now</div><div class="v">{{ counts.in }}</div></div>
+  <div class="tile" style="--c: var(--amber)"><div class="k"><i></i>At lunch</div><div class="v">{{ counts.lunch }}</div></div>
+  <div class="tile" style="--c: var(--slate)"><div class="k"><i></i>Left</div><div class="v">{{ counts.left }}</div></div>
   {% endif %}
-  <div class="tile"><div class="n" style="color:var(--absent)">{{ counts.absent }}</div><div class="l">{{ "Not in yet" if is_today else "Absent" }}</div></div>
-  <div class="tile"><div class="n">{{ counts.late }}</div><div class="l">Late (after {{ config.WORK_START.strftime('%H:%M') }})</div></div>
+  <div class="tile" style="--c: var(--red)"><div class="k"><i></i>{{ "Not in yet" if is_today else "Absent" }}</div><div class="v">{{ counts.absent }}</div></div>
+  <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Late after {{ config.WORK_START.strftime('%H:%M') }}</div><div class="v">{{ counts.late }}</div></div>
 </div>
 
 <div class="card">
-<table>
-  <thead><tr>
-    <th>Name</th>{% if is_today %}<th>Status</th>{% endif %}
-    <th>Check-in</th><th>Lunch out</th><th>Lunch back</th><th>Check-out</th><th>Worked</th><th>Notes</th>
-  </tr></thead>
-  <tbody>
-  {% for r in rows %}{% set dd = r.day %}{% set lunch = dd.lunch %}
-  <tr>
-    <td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, day.strftime('%Y-%m'))) }}</td>
-    {% if is_today %}<td>
-      {% if dd.status == 'in' %}<span class="pill in">In</span>
-      {% elif dd.status == 'lunch' %}<span class="pill lunch">At lunch</span>
-      {% elif dd.status == 'left' %}<span class="pill left">Left</span>
-      {% else %}<span class="pill absent">Not in</span>{% endif %}
-    </td>{% endif %}
-    <td class="num">{% if dd.arrival %}<span class="{{ 'late' if dd.late }}">{{ dd.arrival|t }}</span>{% if dd.late %} <span class="flag">+{{ (dd.late_by.total_seconds() // 60)|int }}m</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
-    <td class="num">{{ lunch[0]|t if lunch else '' }}</td>
-    <td class="num">{{ lunch[1]|t if lunch and lunch[1] else '' }}</td>
-    <td class="num">{{ dd.departure|t if dd.status != 'lunch' else '' }}</td>
-    <td class="num">{{ dd.worked|dur }}</td>
-    <td>{% for f in dd.flags %}<span class="flag">{{ f }}</span> {% endfor %}{% if dd.breaks|length > 1 %}<span class="muted">{{ dd.breaks|length }} breaks</span>{% endif %}</td>
-  </tr>
-  {% else %}
-  <tr><td colspan="8" class="muted">No members yet. They appear here after their first መግቢያ / መውጫ message in the group.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <div class="card-head">
+    <h2>Team</h2>
+    <span class="hint">Sorted by check-in time</span>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr>
+      <th>Member</th><th>Status</th><th>Check-in</th><th>Lunch</th><th>Check-out</th><th>Worked</th>
+      <th>Day {{ timeline_scale() }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}{% set dd = r.day %}{% set lunch = dd.lunch %}
+    <tr>
+      <td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, day.strftime('%Y-%m'))) }}</td>
+      <td>{{ status_pill(dd, is_today) }}</td>
+      <td class="num">
+        {% if dd.arrival %}<span class="{{ 'late' if dd.late }}">{{ dd.arrival|t }}</span>
+          {% if dd.late %} <span class="tag late">+{{ (dd.late_by.total_seconds() // 60)|int }} min</span>{% endif %}
+        {% else %}<span class="dash">—</span>{% endif %}
+      </td>
+      <td class="num">
+        {% if lunch %}{{ lunch[0]|t }} <span class="muted">→</span> {{ lunch[1]|t if lunch[1] else '…' }}{% else %}<span class="dash">—</span>{% endif %}
+      </td>
+      <td class="num">{% if dd.departure and dd.status != 'lunch' %}{{ dd.departure|t }}{% else %}<span class="dash">—</span>{% endif %}</td>
+      <td class="num"><b>{{ dd.worked|dur }}</b>
+        {% for f in dd.flags %}<br><span class="tag warn">{{ f }}</span>{% endfor %}
+      </td>
+      <td>{{ timeline(dd) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="empty">{{ icon('inbox') }}No members yet. People appear here after their first <b>መግቢያ</b> or <b>መውጫ</b> message in the group.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
 </div>
-<p class="muted">A check-out between {{ config.LUNCH_WINDOW_START.strftime('%H:%M') }} and {{ config.LUNCH_WINDOW_END.strftime('%H:%M') }} followed by a check-in counts as lunch. Lunch time is not counted in hours worked.</p>
+
+<p class="note">{{ icon('info') }}<span>A check-out between {{ config.LUNCH_WINDOW_START.strftime('%H:%M') }} and {{ config.LUNCH_WINDOW_END.strftime('%H:%M') }} followed by a check-in counts as lunch, and isn't counted as worked time. On the day bar, green is time at work and the red line is the {{ config.WORK_START.strftime('%H:%M') }} start.</span></p>
 {% endblock %}

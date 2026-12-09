@@ -1,55 +1,80 @@
 {% extends "base.html" %}
-{% from "_macros.html" import who %}
+{% from "_macros.html" import who, icon %}
 {% block title %}{{ first.strftime('%B %Y') }}{% endblock %}
+
+{% block heading %}
+<h1>{{ first.strftime('%B %Y') }}</h1>
+<div class="sub">Monthly summary · {{ days|length }} day{{ 's' if days|length != 1 }} so far</div>
+{% endblock %}
+
+{% block actions %}
+<div class="seg">
+  <a href="/month?m={{ prev.strftime('%Y-%m') }}" title="Previous month" aria-label="Previous month">{{ icon('left') }}</a>
+  <a href="{{ '/month?m=' ~ next.strftime('%Y-%m') if next else '#' }}" class="{{ 'disabled' if not next }}" title="Next month" aria-label="Next month">{{ icon('right') }}</a>
+</div>
+<a class="btn primary" href="/export.csv?m={{ first.strftime('%Y-%m') }}">{{ icon('download') }}Download for Excel</a>
+{% endblock %}
+
 {% block content %}
-<div class="head">
-  <h1>{{ first.strftime('%B %Y') }}</h1>
-  <div class="pager">
-    <a href="/month?m={{ prev.strftime('%Y-%m') }}">&larr;</a>
-    {% if next %}<a href="/month?m={{ next.strftime('%Y-%m') }}">&rarr;</a>{% endif %}
-    <a class="btn primary" href="/export.csv?m={{ first.strftime('%Y-%m') }}">Download CSV (Excel)</a>
+{% set total_present = rows|sum(attribute='s.days_present') %}
+{% set total_late = rows|sum(attribute='s.late_days') %}
+<div class="tiles">
+  <div class="tile hero"><div class="k">Members</div><div class="v">{{ rows|length }}</div></div>
+  <div class="tile" style="--c: var(--g-600)"><div class="k"><i></i>Days present (all)</div><div class="v">{{ total_present }}</div></div>
+  <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Late arrivals</div><div class="v">{{ total_late }}</div></div>
+  <div class="tile" style="--c: var(--amber)"><div class="k"><i></i>Days with issues</div><div class="v">{{ rows|sum(attribute='s.flag_days') }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Summary</h2><span class="hint">Click a name for their day-by-day record</span></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Member</th><th>Days present</th><th>Total worked</th><th>Avg per day</th><th>Avg check-in</th><th>Late days</th><th>Issues</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
+      <td class="num"><b>{{ r.s.days_present }}</b></td>
+      <td class="num">{{ r.s.total|dur or '—' }}</td>
+      <td class="num">{{ r.s.avg_day|dur or '—' }}</td>
+      <td class="num">{{ r.s.avg_arrival|t or '—' }}</td>
+      <td class="num">{% if r.s.late_days %}<span class="tag late">{{ r.s.late_days }}</span>{% else %}<span class="dash">0</span>{% endif %}</td>
+      <td class="num">{% if r.s.flag_days %}<span class="tag warn">{{ r.s.flag_days }}</span>{% else %}<span class="dash">0</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="empty">{{ icon('inbox') }}No attendance recorded this month.</td></tr>{% endfor %}
+    </tbody>
+  </table>
   </div>
 </div>
 
-<div class="card">
-<table>
-  <thead><tr><th>Name</th><th>Days present</th><th>Total hours</th><th>Avg / day</th><th>Avg check-in</th><th>Late days</th><th>Days with issues</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr>
-    <td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
-    <td class="num">{{ r.s.days_present }}</td>
-    <td class="num">{{ r.s.total|dur }}</td>
-    <td class="num">{{ r.s.avg_day|dur }}</td>
-    <td class="num">{{ r.s.avg_arrival|t }}</td>
-    <td class="num {{ 'late' if r.s.late_days }}">{{ r.s.late_days or '' }}</td>
-    <td class="num">{{ r.s.flag_days or '' }}</td>
-  </tr>
-  {% else %}<tr><td colspan="7" class="muted">No data.</td></tr>{% endfor %}
-  </tbody>
-</table>
-</div>
-
 {% if rows and days %}
-<h2 style="font-size:16px;margin:24px 0 4px">Day by day</h2>
-<div class="legend">
-  <span><span class="c ok"></span>On time</span><span><span class="c late"></span>Late</span>
-  <span><span class="c flag"></span>Missing check-in/out</span><span><span class="c no"></span>Absent</span>
-</div>
-<div class="card">
-<table class="grid">
-  <thead><tr><th>Name</th>{% for d in days %}<th title="{{ d.strftime('%A') }}">{{ d.day }}<br><span class="muted">{{ d.strftime('%a')[:2] }}</span></th>{% endfor %}</tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr><td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
-  {% for d in days %}{% set b = r.days[d] %}
-    <td><a href="/?d={{ d.isoformat() }}" title="{{ b.arrival|t }}{% if b.departure %} – {{ b.departure|t }}{% endif %} {{ b.worked|dur }}" style="text-decoration:none;color:inherit">
-      {% if b.flags %}<span class="c flag">!</span>{% elif b.present and b.late %}<span class="c late"></span>{% elif b.present %}<span class="c ok"></span>{% else %}<span class="c no"></span>{% endif %}
-    </a></td>
-  {% endfor %}</tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="card section">
+  <div class="card-head">
+    <h2>Day by day</h2>
+    <div class="legend">
+      <span><span class="cell ok"></span>On time</span>
+      <span><span class="cell late"></span>Late</span>
+      <span><span class="cell flag"></span>Missing check-in/out</span>
+      <span><span class="cell no"></span>Absent</span>
+    </div>
+  </div>
+  <div class="scroll">
+  <table class="grid">
+    <thead><tr><th>Member</th>{% for d in days %}<th class="{{ 'weekend' if d.weekday() == 6 }}" title="{{ d.strftime('%A %d %B') }}">{{ d.day }}<span class="dow">{{ d.strftime('%a')[:2] }}</span></th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr><td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
+    {% for d in days %}{% set b = r.days[d] %}
+      <td class="{{ 'weekend' if d.weekday() == 6 }}">
+        <a class="cell {{ 'flag' if b.flags else ('late' if b.present and b.late else ('ok' if b.present else 'no')) }}"
+           href="/?d={{ d.isoformat() }}"
+           title="{{ r.member.name }} · {{ d.strftime('%a %d %b') }}: {% if b.present %}{{ b.arrival|t }}{% if b.departure %} – {{ b.departure|t }}{% endif %}, {{ b.worked|dur }}{% else %}absent{% endif %}{% for f in b.flags %} ({{ f }}){% endfor %}">{{ '!' if b.flags else '' }}</a>
+      </td>
+    {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

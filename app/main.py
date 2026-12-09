@@ -9,13 +9,16 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
+from urllib.parse import parse_qs, quote
+
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import config, db
+from . import auth, config, db
 from .attendance import build_day, fmt_duration, fmt_time
+from .auth import LoginRequired, require_login
 from .telegram import handle_update, register_webhook
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -32,10 +35,32 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="B-Agro Attendance", docs_url=None, redoc_url=None, lifespan=lifespan)
-templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+def _clock(_request: Request) -> dict:
+    current = datetime.now(config.TZ)
+    return {"now": current, "today": current.date()}
+
+
+templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"), context_processors=[_clock])
 templates.env.filters["t"] = fmt_time
 templates.env.filters["dur"] = fmt_duration
-security = HTTPBasic()
+
+# Day timeline bars run from 6:00 to 20:00.
+TL_START, TL_END = 6 * 60, 20 * 60
+
+
+def timeline_pos(t) -> float:
+    """Position of a time on the day timeline, in percent."""
+    if t is None:
+        t = datetime.now(config.TZ)
+    if hasattr(t, "hour"):
+        mins = t.hour * 60 + t.minute
+    else:
+        mins = t
+    return round(min(max((mins - TL_START) / (TL_END - TL_START), 0), 1) * 100, 2)
+
+
+templates.env.globals.update(tl=timeline_pos, config=config, asset_version="3")
 
 
 # ---------------------------------------------------------------- Telegram
@@ -59,14 +84,71 @@ def healthz() -> dict:
 
 # ---------------------------------------------------------------- Dashboard auth
 
-def require_login(creds: HTTPBasicCredentials = Depends(security)) -> None:
-    if not config.DASHBOARD_PASSWORD:
-        raise HTTPException(503, "Set the DASHBOARD_PASSWORD environment variable to open the dashboard.")
-    ok = secrets.compare_digest(creds.username.encode(), config.DASHBOARD_USER.encode()) and secrets.compare_digest(
-        creds.password.encode(), config.DASHBOARD_PASSWORD.encode()
+@app.exception_handler(LoginRequired)
+async def to_login(_request: Request, exc: LoginRequired):
+    target = "/login" if exc.next_url in ("/", "") else f"/login?next={quote(exc.next_url, safe='')}"
+    return RedirectResponse(target, status_code=303)
+
+
+def login_page(request: Request, next_url: str, error: str = "", user: str = "", status: int = 200):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {
+            "next": next_url,
+            "error": error,
+            "user": user,
+            "configured": bool(config.DASHBOARD_PASSWORD),
+        },
+        status_code=status,
     )
-    if not ok:
-        raise HTTPException(401, headers={"WWW-Authenticate": "Basic"})
+
+
+@app.get("/login")
+def login_form(request: Request, next: Optional[str] = None):
+    next_url = auth.safe_next(next)
+    if auth.read_token(request.cookies.get(auth.COOKIE)):
+        return RedirectResponse(next_url, status_code=303)
+    return login_page(request, next_url)
+
+
+@app.post("/login")
+async def login_submit(request: Request):
+    form = parse_qs((await request.body()).decode("utf-8", "replace"))
+    user = form.get("username", [""])[0]
+    password = form.get("password", [""])[0]
+    next_url = auth.safe_next(form.get("next", ["/"])[0])
+    ip = auth.client_ip(request)
+
+    if not config.DASHBOARD_PASSWORD:
+        return login_page(request, next_url, status=503)
+    wait = auth.locked_for(ip)
+    if wait:
+        mins = max(1, round(wait / 60))
+        return login_page(request, next_url, f"Too many wrong attempts. Try again in {mins} minute{'s' if mins > 1 else ''}.", user, 429)
+    if not auth.check_password(user, password):
+        auth.record_failure(ip)
+        log.warning("Failed dashboard login from %s", ip)
+        return login_page(request, next_url, "Wrong username or password.", user, 401)
+
+    auth.clear_failures(ip)
+    resp = RedirectResponse(next_url, status_code=303)
+    resp.set_cookie(
+        auth.COOKIE,
+        auth.make_token(config.DASHBOARD_USER),
+        max_age=auth.SESSION_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=auth.is_https(request),
+    )
+    return resp
+
+
+@app.post("/logout")
+def logout():
+    resp = RedirectResponse("/login", status_code=303)
+    resp.delete_cookie(auth.COOKIE)
+    return resp
 
 
 # ---------------------------------------------------------------- Helpers

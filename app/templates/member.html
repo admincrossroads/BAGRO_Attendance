@@ -1,45 +1,56 @@
 {% extends "base.html" %}
+{% from "_macros.html" import avatar, status_pill, timeline, timeline_scale, icon %}
 {% block title %}{{ member.name }}{% endblock %}
-{% block content %}
-<div class="head">
+
+{% block heading %}
+<div class="profile">
+  {{ avatar(member, "lg") }}
   <div>
-    <h1>{{ member.name }} <span class="muted" style="font-size:15px;font-weight:400">{{ first.strftime('%B %Y') }}</span></h1>
-    <div class="ids" style="font-size:13px">{% if member.username %}<a href="https://t.me/{{ member.username }}" target="_blank" rel="noopener">@{{ member.username }}</a> · {% endif %}Telegram ID {{ member.user_id }}</div>
-  </div>
-  <div class="pager">
-    <a href="/member/{{ member.user_id }}?m={{ prev.strftime('%Y-%m') }}">&larr;</a>
-    {% if next %}<a href="/member/{{ member.user_id }}?m={{ next.strftime('%Y-%m') }}">&rarr;</a>{% endif %}
+    <h1>{{ member.name }}</h1>
+    <div class="sub">
+      {% if member.username %}<a href="https://t.me/{{ member.username }}" target="_blank" rel="noopener">@{{ member.username }}</a> · {% endif %}Telegram ID {{ member.user_id }} · {{ first.strftime('%B %Y') }}
+    </div>
   </div>
 </div>
+{% endblock %}
 
+{% block actions %}
+<div class="seg">
+  <a href="/member/{{ member.user_id }}?m={{ prev.strftime('%Y-%m') }}" title="Previous month" aria-label="Previous month">{{ icon('left') }}</a>
+  <a href="{{ '/member/%s?m=%s'|format(member.user_id, next.strftime('%Y-%m')) if next else '#' }}" class="{{ 'disabled' if not next }}" title="Next month" aria-label="Next month">{{ icon('right') }}</a>
+</div>
+<a class="btn" href="/month?m={{ first.strftime('%Y-%m') }}">Whole team</a>
+{% endblock %}
+
+{% block content %}
 <div class="tiles">
-  <div class="tile"><div class="n">{{ s.days_present }}</div><div class="l">Days present</div></div>
-  <div class="tile"><div class="n">{{ s.total|dur or '0h' }}</div><div class="l">Total worked</div></div>
-  <div class="tile"><div class="n">{{ s.avg_day|dur or '—' }}</div><div class="l">Avg per day</div></div>
-  <div class="tile"><div class="n">{{ s.avg_arrival|t or '—' }}</div><div class="l">Avg check-in</div></div>
-  <div class="tile"><div class="n" style="color:var(--absent)">{{ s.late_days }}</div><div class="l">Late days</div></div>
+  <div class="tile hero"><div class="k">Days present</div><div class="v">{{ s.days_present }} <small>of {{ days|length }}</small></div>
+    <div class="bar"><span style="width: {{ ((100 * s.days_present / days|length) if days else 0)|round|int }}%"></span></div></div>
+  <div class="tile" style="--c: var(--g-600)"><div class="k"><i></i>Total worked</div><div class="v">{{ s.total|dur or '0h' }}</div></div>
+  <div class="tile" style="--c: var(--g-600)"><div class="k"><i></i>Avg per day</div><div class="v">{{ s.avg_day|dur or '—' }}</div></div>
+  <div class="tile" style="--c: var(--slate)"><div class="k"><i></i>Avg check-in</div><div class="v">{{ s.avg_arrival|t or '—' }}</div></div>
+  <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Late days</div><div class="v">{{ s.late_days }}</div></div>
 </div>
 
 <div class="card">
-<table>
-  <thead><tr><th>Date</th><th>Check-in</th><th>Lunch out</th><th>Lunch back</th><th>Check-out</th><th>Worked</th><th>Notes</th></tr></thead>
-  <tbody>
-  {% for dd in days %}{% set lunch = dd.lunch %}
-  <tr>
-    <td><a class="name" href="/?d={{ dd.work_date.isoformat() }}">{{ dd.work_date.strftime('%a %d %b') }}</a></td>
-    {% if dd.present %}
-    <td class="num"><span class="{{ 'late' if dd.late }}">{{ dd.arrival|t }}</span></td>
-    <td class="num">{{ lunch[0]|t if lunch else '' }}</td>
-    <td class="num">{{ lunch[1]|t if lunch and lunch[1] else '' }}</td>
-    <td class="num">{{ dd.departure|t if dd.status != 'lunch' else '' }}</td>
-    <td class="num">{{ dd.worked|dur }}</td>
-    <td>{% for f in dd.flags %}<span class="flag">{{ f }}</span> {% endfor %}</td>
-    {% else %}
-    <td colspan="5" class="muted">absent</td><td>{% for f in dd.flags %}<span class="flag">{{ f }}</span> {% endfor %}</td>
-    {% endif %}
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <div class="card-head"><h2>Day by day</h2><span class="hint">Newest first</span></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Lunch</th><th>Check-out</th><th>Worked</th><th>Day {{ timeline_scale() }}</th></tr></thead>
+    <tbody>
+    {% for dd in days %}{% set lunch = dd.lunch %}{% set is_today = dd.work_date == today %}
+    <tr>
+      <td><a class="name" href="/?d={{ dd.work_date.isoformat() }}" style="font-weight:600;color:var(--ink);text-decoration:none">{{ dd.work_date.strftime('%a %d %b') }}</a></td>
+      <td>{{ status_pill(dd, is_today) }}</td>
+      <td class="num">{% if dd.arrival %}<span class="{{ 'late' if dd.late }}">{{ dd.arrival|t }}</span>{% if dd.late %} <span class="tag late">+{{ (dd.late_by.total_seconds() // 60)|int }} min</span>{% endif %}{% else %}<span class="dash">—</span>{% endif %}</td>
+      <td class="num">{% if lunch %}{{ lunch[0]|t }} <span class="muted">→</span> {{ lunch[1]|t if lunch[1] else '…' }}{% else %}<span class="dash">—</span>{% endif %}</td>
+      <td class="num">{% if dd.departure and dd.status != 'lunch' %}{{ dd.departure|t }}{% else %}<span class="dash">—</span>{% endif %}</td>
+      <td class="num"><b>{{ dd.worked|dur }}</b>{% for f in dd.flags %}<br><span class="tag warn">{{ f }}</span>{% endfor %}</td>
+      <td>{% if dd.present %}{{ timeline(dd) }}{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="empty">{{ icon('inbox') }}Nothing recorded this month.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
 </div>
 {% endblock %}
