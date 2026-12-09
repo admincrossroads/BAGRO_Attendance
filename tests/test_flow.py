@@ -126,3 +126,35 @@ def test_duplicate_messages():
         now,
     )
     assert d.arrival == t(9, 8, 0) and d.departure == t(9, 17, 10) and not d.breaks
+
+
+def test_lunch_checkout_is_first_message_of_the_day():
+    """The bot joined after the morning check-ins: the first message it sees is the lunch check-out."""
+    day = t(10, 0, 0).date()
+    out_lunch = [Event("out", t(10, 12, 30))]
+
+    at_lunch = build_day(day, out_lunch, now=t(10, 12, 45))
+    assert at_lunch.present and at_lunch.status == "lunch"
+    assert at_lunch.lunch == (t(10, 12, 30), None)
+    assert at_lunch.arrival is None and not at_lunch.late
+    assert "no check-in" in at_lunch.flags
+
+    back = build_day(day, out_lunch + [Event("in", t(10, 13, 30))], now=t(10, 14, 0))
+    assert back.status == "in" and back.lunch == (t(10, 12, 30), t(10, 13, 30))
+    assert back.worked == timedelta(minutes=30)  # only the known afternoon time
+
+    home = build_day(day, out_lunch + [Event("in", t(10, 13, 30)), Event("out", t(10, 17, 30))], now=t(10, 18, 0))
+    assert home.status == "left" and home.departure == t(10, 17, 30)
+    assert home.worked == timedelta(hours=4)
+
+
+def test_pages_render_with_a_day_missing_its_check_in():
+    with TestClient(app) as client:
+        client.post("/login", data={"username": "admin", "password": "pw"})
+        send(client, 77, "Lunchfirst", "መውጫ", t(10, 12, 30))
+        send(client, 77, "Lunchfirst", "መግቢያ", t(10, 13, 30))
+        page = client.get("/?d=2026-12-10")
+        assert page.status_code == 200
+        assert "12:30 PM" in page.text and "1:30 PM" in page.text and "no check-in" in page.text
+        for url in ("/month?m=2026-12", "/member/77?m=2026-12", "/log?d=2026-12-10", "/export.csv?m=2026-12"):
+            assert client.get(url).status_code == 200, url

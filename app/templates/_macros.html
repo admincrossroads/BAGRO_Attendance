@@ -32,9 +32,9 @@
 
 {# Day bar from 6:00 to 20:00: green = working, gaps = lunch/breaks, red line = work start. #}
 {% macro timeline(dd) -%}
-<div class="tl" title="{% for s, e in dd.intervals %}{{ s|t }}–{{ e|t if e else 'now' }}{% if not loop.last %}, {% endif %}{% endfor %}">
+<div class="tl" title="{% for s, e in dd.intervals %}{{ s|t if s else 'no check-in' }}–{{ e|t if e else 'now' }}{% if not loop.last %}, {% endif %}{% endfor %}">
   <span class="start-mark" style="left: {{ tl(config.WORK_START) }}%"></span>
-  {%- for s, e in dd.intervals %}
+  {%- for s, e in dd.intervals if s %}
     {%- set a = tl(s) %}{% set b = tl(e) %}
     <span class="seg-work {{ 'open' if not e }}" style="left: {{ a }}%; width: {{ [b - a, 0.8]|max }}%"></span>
   {%- endfor %}

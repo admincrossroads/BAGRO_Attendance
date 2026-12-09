@@ -187,7 +187,7 @@ def shift_month(first: date, n: int) -> date:
 
 def summarize(days) -> dict:
     present = [d for d in days if d.present]
-    arrivals = [d.arrival for d in present]
+    arrivals = [d.arrival for d in present if d.arrival]  # skip days with no check-in
     avg_arrival = None
     if arrivals:
         secs = sum(a.hour * 3600 + a.minute * 60 for a in arrivals) // len(arrivals)

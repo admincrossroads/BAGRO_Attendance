@@ -16,7 +16,9 @@ class Event:
 @dataclass
 class Day:
     work_date: date
-    intervals: List[Tuple[datetime, Optional[datetime]]] = field(default_factory=list)
+    # (start, end) sessions at work. start is None if they checked out without checking in;
+    # end is None while still at work.
+    intervals: List[Tuple[Optional[datetime], Optional[datetime]]] = field(default_factory=list)
     flags: List[str] = field(default_factory=list)
     worked: timedelta = timedelta()
     status: str = ""  # only for today: in / lunch / left / absent
@@ -92,11 +94,17 @@ def build_day(work_date: date, events: List[Event], now: Optional[datetime] = No
             elif day.intervals:
                 day.intervals[-1] = (day.intervals[-1][0], e.at)
             else:
+                # Checked out without a check-in that day (e.g. the morning message was
+                # missed). They were clearly at work, so keep the session with an
+                # unknown start: it still counts as present and as a lunch break.
                 day.flags.append("no check-in")
+                day.intervals.append((None, e.at))
     if start is not None:
         day.intervals.append((start, None))
 
     for s, e in day.intervals:
+        if s is None:  # unknown start: can't count those hours
+            continue
         if e is not None:
             day.worked += e - s
         elif is_today:
