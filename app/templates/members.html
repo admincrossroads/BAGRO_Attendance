@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+<div class="head"><h1>Members</h1></div>
+<p class="muted">Anyone who sends መግቢያ or መውጫ in the group is added automatically. Hide people who shouldn't be tracked (for example a manager who tests the bot); their messages are still kept.</p>
+<div class="card">
+<table>
+  <thead><tr><th>Name</th><th>Telegram username</th><th>Telegram ID</th><th>Shown</th><th></th></tr></thead>
+  <tbody>
+  {% for m in members %}
+  <tr>
+    <td><a class="name" href="/member/{{ m.user_id }}">{{ m.name }}</a></td>
+    <td>{% if m.username %}<a href="https://t.me/{{ m.username }}" target="_blank" rel="noopener">@{{ m.username }}</a>{% else %}<span class="muted">none set</span>{% endif %}</td>
+    <td class="num muted">{{ m.user_id }}</td>
+    <td>{{ 'No' if m.hidden else 'Yes' }}</td>
+    <td><form class="inline" method="post" action="/member/{{ m.user_id }}/hide?hidden={{ 0 if m.hidden else 1 }}"><button>{{ 'Show' if m.hidden else 'Hide' }}</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">No members yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import who %}
+{% block title %}{{ day.strftime('%a %d %b %Y') }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ "Today" if is_today else day.strftime('%A') }}, {{ day.strftime('%d %B %Y') }}</h1>
+  <form class="pager" method="get" action="/">
+    <a href="/?d={{ prev.isoformat() }}">&larr;</a>
+    <input type="date" name="d" value="{{ day.isoformat() }}" onchange="this.form.submit()">
+    {% if next %}<a href="/?d={{ next.isoformat() }}">&rarr;</a>{% endif %}
+    {% if not is_today %}<a href="/">Today</a>{% endif %}
+  </form>
+</div>
+
+<div class="tiles">
+  <div class="tile"><div class="n">{{ counts.present }}<span class="muted" style="font-size:16px"> / {{ counts.total }}</span></div><div class="l">Came in</div></div>
+  {% if is_today %}
+  <div class="tile"><div class="n" style="color:var(--in)">{{ counts.in }}</div><div class="l">In now</div></div>
+  <div class="tile"><div class="n" style="color:var(--lunch)">{{ counts.lunch }}</div><div class="l">At lunch</div></div>
+  <div class="tile"><div class="n" style="color:var(--left)">{{ counts.left }}</div><div class="l">Left</div></div>
+  {% endif %}
+  <div class="tile"><div class="n" style="color:var(--absent)">{{ counts.absent }}</div><div class="l">{{ "Not in yet" if is_today else "Absent" }}</div></div>
+  <div class="tile"><div class="n">{{ counts.late }}</div><div class="l">Late (after {{ config.WORK_START.strftime('%H:%M') }})</div></div>
+</div>
+
+<div class="card">
+<table>
+  <thead><tr>
+    <th>Name</th>{% if is_today %}<th>Status</th>{% endif %}
+    <th>Check-in</th><th>Lunch out</th><th>Lunch back</th><th>Check-out</th><th>Worked</th><th>Notes</th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}{% set dd = r.day %}{% set lunch = dd.lunch %}
+  <tr>
+    <td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, day.strftime('%Y-%m'))) }}</td>
+    {% if is_today %}<td>
+      {% if dd.status == 'in' %}<span class="pill in">In</span>
+      {% elif dd.status == 'lunch' %}<span class="pill lunch">At lunch</span>
+      {% elif dd.status == 'left' %}<span class="pill left">Left</span>
+      {% else %}<span class="pill absent">Not in</span>{% endif %}
+    </td>{% endif %}
+    <td class="num">{% if dd.arrival %}<span class="{{ 'late' if dd.late }}">{{ dd.arrival|t }}</span>{% if dd.late %} <span class="flag">+{{ (dd.late_by.total_seconds() // 60)|int }}m</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td class="num">{{ lunch[0]|t if lunch else '' }}</td>
+    <td class="num">{{ lunch[1]|t if lunch and lunch[1] else '' }}</td>
+    <td class="num">{{ dd.departure|t if dd.status != 'lunch' else '' }}</td>
+    <td class="num">{{ dd.worked|dur }}</td>
+    <td>{% for f in dd.flags %}<span class="flag">{{ f }}</span> {% endfor %}{% if dd.breaks|length > 1 %}<span class="muted">{{ dd.breaks|length }} breaks</span>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No members yet. They appear here after their first መግቢያ / መውጫ message in the group.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">A check-out between {{ config.LUNCH_WINDOW_START.strftime('%H:%M') }} and {{ config.LUNCH_WINDOW_END.strftime('%H:%M') }} followed by a check-in counts as lunch. Lunch time is not counted in hours worked.</p>
+{% endblock %}

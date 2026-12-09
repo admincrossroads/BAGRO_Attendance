@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import who %}
+{% block title %}{{ first.strftime('%B %Y') }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ first.strftime('%B %Y') }}</h1>
+  <div class="pager">
+    <a href="/month?m={{ prev.strftime('%Y-%m') }}">&larr;</a>
+    {% if next %}<a href="/month?m={{ next.strftime('%Y-%m') }}">&rarr;</a>{% endif %}
+    <a class="btn primary" href="/export.csv?m={{ first.strftime('%Y-%m') }}">Download CSV (Excel)</a>
+  </div>
+</div>
+
+<div class="card">
+<table>
+  <thead><tr><th>Name</th><th>Days present</th><th>Total hours</th><th>Avg / day</th><th>Avg check-in</th><th>Late days</th><th>Days with issues</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
+    <td class="num">{{ r.s.days_present }}</td>
+    <td class="num">{{ r.s.total|dur }}</td>
+    <td class="num">{{ r.s.avg_day|dur }}</td>
+    <td class="num">{{ r.s.avg_arrival|t }}</td>
+    <td class="num {{ 'late' if r.s.late_days }}">{{ r.s.late_days or '' }}</td>
+    <td class="num">{{ r.s.flag_days or '' }}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="muted">No data.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if rows and days %}
+<h2 style="font-size:16px;margin:24px 0 4px">Day by day</h2>
+<div class="legend">
+  <span><span class="c ok"></span>On time</span><span><span class="c late"></span>Late</span>
+  <span><span class="c flag"></span>Missing check-in/out</span><span><span class="c no"></span>Absent</span>
+</div>
+<div class="card">
+<table class="grid">
+  <thead><tr><th>Name</th>{% for d in days %}<th title="{{ d.strftime('%A') }}">{{ d.day }}<br><span class="muted">{{ d.strftime('%a')[:2] }}</span></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
+  {% for d in days %}{% set b = r.days[d] %}
+    <td><a href="/?d={{ d.isoformat() }}" title="{{ b.arrival|t }}{% if b.departure %} – {{ b.departure|t }}{% endif %} {{ b.worked|dur }}" style="text-decoration:none;color:inherit">
+      {% if b.flags %}<span class="c flag">!</span>{% elif b.present and b.late %}<span class="c late"></span>{% elif b.present %}<span class="c ok"></span>{% else %}<span class="c no"></span>{% endif %}
+    </a></td>
+  {% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

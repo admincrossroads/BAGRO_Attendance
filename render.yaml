@@ -1,0 +1,27 @@
+# Render Blueprint: New + -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: bagro-attendance
+    runtime: python
+    plan: free
+    region: ohio # same area as the Neon database (aws us-east-2), so queries are fast
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: BOT_TOKEN          # from @BotFather
+        sync: false
+      - key: DATABASE_URL       # Neon pooled connection string (host contains -pooler)
+        sync: false
+      - key: DATABASE_URL_UNPOOLED # Neon direct connection string (no -pooler), used to create tables
+        sync: false
+      - key: DASHBOARD_PASSWORD # password for the dashboard (user name: admin)
+        sync: false
+      - key: WORK_START
+        value: "08:30"
+      - key: LUNCH_WINDOW_START
+        value: "11:00"
+      - key: LUNCH_WINDOW_END
+        value: "14:30"

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import who %}
+{% block title %}Message log{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Message log · {{ day.strftime('%d %B %Y') }}</h1>
+  <form class="pager" method="get" action="/log">
+    <a href="/log?d={{ prev.isoformat() }}">&larr;</a>
+    <input type="date" name="d" value="{{ day.isoformat() }}" onchange="this.form.submit()">
+    {% if next %}<a href="/log?d={{ next.isoformat() }}">&rarr;</a>{% endif %}
+  </form>
+</div>
+<p class="muted">Every check-in/out message the bot recorded. "Counted at" differs from "Sent" when the member wrote a time in the message.</p>
+<div class="card">
+<table>
+  <thead><tr><th>Sent</th><th>Name</th><th>Message</th><th>Type</th><th>Counted at</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td class="num">{{ r.sent|t }}</td>
+    <td>{{ who(r, "/member/%s?m=%s"|format(r.user_id, day.strftime('%Y-%m'))) }}</td>
+    <td>{{ r.text }}</td>
+    <td>{% if r.kind == 'in' %}<span class="pill in">Check-in</span>{% else %}<span class="pill left">Check-out</span>{% endif %}</td>
+    <td class="num">{% if r.reported %}<b>{{ r.at|t }}</b>{% else %}{{ r.at|t }}{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">No messages.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

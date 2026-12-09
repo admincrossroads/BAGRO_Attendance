@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ member.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div>
+    <h1>{{ member.name }} <span class="muted" style="font-size:15px;font-weight:400">{{ first.strftime('%B %Y') }}</span></h1>
+    <div class="ids" style="font-size:13px">{% if member.username %}<a href="https://t.me/{{ member.username }}" target="_blank" rel="noopener">@{{ member.username }}</a> · {% endif %}Telegram ID {{ member.user_id }}</div>
+  </div>
+  <div class="pager">
+    <a href="/member/{{ member.user_id }}?m={{ prev.strftime('%Y-%m') }}">&larr;</a>
+    {% if next %}<a href="/member/{{ member.user_id }}?m={{ next.strftime('%Y-%m') }}">&rarr;</a>{% endif %}
+  </div>
+</div>
+
+<div class="tiles">
+  <div class="tile"><div class="n">{{ s.days_present }}</div><div class="l">Days present</div></div>
+  <div class="tile"><div class="n">{{ s.total|dur or '0h' }}</div><div class="l">Total worked</div></div>
+  <div class="tile"><div class="n">{{ s.avg_day|dur or '—' }}</div><div class="l">Avg per day</div></div>
+  <div class="tile"><div class="n">{{ s.avg_arrival|t or '—' }}</div><div class="l">Avg check-in</div></div>
+  <div class="tile"><div class="n" style="color:var(--absent)">{{ s.late_days }}</div><div class="l">Late days</div></div>
+</div>
+
+<div class="card">
+<table>
+  <thead><tr><th>Date</th><th>Check-in</th><th>Lunch out</th><th>Lunch back</th><th>Check-out</th><th>Worked</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for dd in days %}{% set lunch = dd.lunch %}
+  <tr>
+    <td><a class="name" href="/?d={{ dd.work_date.isoformat() }}">{{ dd.work_date.strftime('%a %d %b') }}</a></td>
+    {% if dd.present %}
+    <td class="num"><span class="{{ 'late' if dd.late }}">{{ dd.arrival|t }}</span></td>
+    <td class="num">{{ lunch[0]|t if lunch else '' }}</td>
+    <td class="num">{{ lunch[1]|t if lunch and lunch[1] else '' }}</td>
+    <td class="num">{{ dd.departure|t if dd.status != 'lunch' else '' }}</td>
+    <td class="num">{{ dd.worked|dur }}</td>
+    <td>{% for f in dd.flags %}<span class="flag">{{ f }}</span> {% endfor %}</td>
+    {% else %}
+    <td colspan="5" class="muted">absent</td><td>{% for f in dd.flags %}<span class="flag">{{ f }}</span> {% endfor %}</td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{# A member's name with their Telegram @username and ID, so two people with the same name can't be confused. #}
+{% macro who(m, href=None) -%}
+<span class="who">
+  {%- if href %}<a class="name" href="{{ href }}">{{ m.name }}</a>{% else %}<span class="name">{{ m.name }}</span>{% endif -%}
+  <span class="ids">{% if m.username %}<a href="https://t.me/{{ m.username }}" target="_blank" rel="noopener">@{{ m.username }}</a> · {% endif %}ID {{ m.user_id }}</span>
+</span>
+{%- endmacro %}
