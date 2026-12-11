@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_macros.html" import who, icon, leave_label %}
+{% block title %}Leave{% endblock %}
+
+{% block heading %}
+<h1>Leave</h1>
+<div class="sub">{{ first.strftime('%B %Y') }} · posted in the group or added here</div>
+{% endblock %}
+
+{% block actions %}
+<div class="seg">
+  <a href="/leave?m={{ prev.strftime('%Y-%m') }}" title="Previous month" aria-label="Previous month">{{ icon('left') }}</a>
+  <a href="{{ '/leave?m=' ~ next.strftime('%Y-%m') if next else '#' }}" class="{{ 'disabled' if not next }}" title="Next month" aria-label="Next month">{{ icon('right') }}</a>
+</div>
+{% endblock %}
+
+{% block content %}
+{% set back = '/leave?m=' ~ first.strftime('%Y-%m') %}
+{% if saved == 'added' %}<div class="banner ok">{{ icon('check') }}Leave added.</div>{% endif %}
+
+{% if pending %}
+<div class="card">
+  <div class="card-head">
+    <h2>Needs review · {{ pending|length }}</h2>
+    <span class="hint">The bot couldn't tell who these are for. Pick the person; tick "remember" so the name is recognised next time.</span>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Date</th><th>Message</th><th>Name written</th><th>Type</th><th>Who is it?</th><th></th></tr></thead>
+    <tbody>
+    {% for r in pending %}
+    <tr>
+      <td class="num">{{ r.start_date }}</td>
+      <td><span class="quote">{{ r.text }}</span></td>
+      <td><b>{{ r.name_text }}</b></td>
+      <td><span class="tag lv-{{ r.kind }}">{{ leave_kinds[r.kind] }}{% if r.days != 1 %} · {{ r.days|round(1)|replace('.0', '') }} day{{ 's' if r.days > 1 }}{% endif %}</span></td>
+      <td>
+        <form class="inline-form" method="post" action="/leave/{{ r.id }}/assign">
+          <input type="hidden" name="back" value="{{ back }}">
+          <select class="inline-input" name="user_id" required style="width:200px">
+            <option value="">Choose a person…</option>
+            {% for m in members %}<option value="{{ m.user_id }}">{{ m.name }}{% if m.username %} (@{{ m.username }}){% endif %}</option>{% endfor %}
+          </select>
+          <label class="check"><input type="checkbox" name="remember" value="1" checked> remember "{{ r.name_text }}"</label>
+          <button class="btn sm primary">Save</button>
+        </form>
+      </td>
+      <td style="text-align:right">
+        <form method="post" action="/leave/{{ r.id }}/delete" onsubmit="return confirm('Delete this leave record? It is not about anyone.')">
+          <input type="hidden" name="back" value="{{ back }}">
+          <button class="btn sm" title="Not leave, or not about anyone">Ignore</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card section">
+  <div class="card-head"><h2>Add leave</h2><span class="hint">For leave that wasn't posted in the group</span></div>
+  <form class="form-row" method="post" action="/leave/add">
+    <label>Person
+      <select name="user_id" required>
+        <option value="">Choose…</option>
+        {% for m in members %}<option value="{{ m.user_id }}">{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Type
+      <select name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label>From <input type="date" name="start" value="{{ today.isoformat() }}" required></label>
+    <label>Working days <input type="number" name="days" value="1" min="0.5" max="60" step="0.5" style="width:90px" required></label>
+    <label>Half day
+      <select name="part"><option value="">—</option><option value="am">Morning</option><option value="pm">Afternoon</option></select>
+    </label>
+    <label style="flex:1;min-width:180px">Note <input name="note" placeholder="optional"></label>
+    <button class="btn primary">Add leave</button>
+  </form>
+</div>
+
+<div class="card section">
+  <div class="card-head"><h2>{{ first.strftime('%B') }} leave</h2><span class="hint">Sundays are skipped when counting days</span></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Member</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>From message</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ who({'user_id': r.user_id, 'name': r.name or r.name_text, 'username': r.username}, "/member/%s?m=%s"|format(r.user_id, first.strftime('%Y-%m'))) }}</td>
+      <td><span class="pill lv-{{ r.kind }} plain">{{ leave_kinds[r.kind] }}{% if r.days < 1 %} · {{ 'afternoon' if r.part == 'pm' else ('morning' if r.part == 'am' else 'half day') }}{% endif %}</span></td>
+      <td class="num">{{ r.start_date }}</td>
+      <td class="num">{{ r.end_date if r.end_date != r.start_date else '' }}</td>
+      <td class="num">{{ r.days|round(1)|replace('.0', '') }}</td>
+      <td>{% if r.source == 'manual' %}<span class="muted">added here{% if r.text %}: {{ r.text }}{% endif %}</span>{% else %}<span class="quote">{{ r.text }}</span>{% endif %}</td>
+      <td style="text-align:right">
+        <form method="post" action="/leave/{{ r.id }}/delete" onsubmit="return confirm('Delete this leave record?')">
+          <input type="hidden" name="back" value="{{ back }}">
+          <button class="btn sm">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="empty">{{ icon('inbox') }}No leave this month.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<p class="note">{{ icon('info') }}<span>The bot reads messages like <b>ሴና ፍቃድ</b>, <b>ዲሪባ ግማሽ ቀን ፍቃድ</b>, <b>ሴና ከሰዓት ፍቃድ</b>, <b>በላይነሽ 3 ቀን ፍቃድ</b> or <b>ሳምሪ እረፍት ዛሬ እና ነገ</b>, and reacts 👍 when it knows who it's for, or 🤔 when it needs you to pick the person here. Add the names people use for each other on the Members page.</span></p>
+{% endblock %}

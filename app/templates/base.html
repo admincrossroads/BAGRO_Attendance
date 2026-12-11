@@ -20,6 +20,7 @@
       <a href="/" class="{{ 'on' if nav == 'day' }}">{{ icon('today') }}<span>Daily</span></a>
       <a href="/month" class="{{ 'on' if nav == 'month' }}">{{ icon('month') }}<span>Monthly</span></a>
       <a href="/log" class="{{ 'on' if nav == 'log' }}">{{ icon('log') }}<span>Message log</span></a>
+      <a href="/leave" class="{{ 'on' if nav == 'leave' }}">{{ icon('leave') }}<span>Leave</span>{% if pending_leave %}<b class="badge" title="Leave messages waiting for review">{{ pending_leave }}</b>{% endif %}</a>
       <a href="/members" class="{{ 'on' if nav == 'members' }}">{{ icon('people') }}<span>Members</span></a>
     </nav>
     <div class="side-foot">

@@ -45,6 +45,10 @@ DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")
 # Optional: key for signing login cookies. If unset it's derived from the password and bot token.
 SESSION_SECRET = os.getenv("SESSION_SECRET", "")
 
+# Should people who post in the group but aren't on the staff list show on the dashboard
+# straight away? Off by default: you choose who to follow on the Members page.
+FOLLOW_NEW_MEMBERS = os.getenv("FOLLOW_NEW_MEMBERS", "0").lower() in ("1", "true", "yes")
+
 # Working day rules.
 WORK_START = _time(os.getenv("WORK_START", "08:30"))
 LATE_GRACE_MINUTES = int(os.getenv("LATE_GRACE_MINUTES", "0"))
@@ -53,9 +57,10 @@ LUNCH_WINDOW_START = _time(os.getenv("LUNCH_WINDOW_START", "11:00"))
 LUNCH_WINDOW_END = _time(os.getenv("LUNCH_WINDOW_END", "14:30"))
 
 # Words that mean check-in / check-out. Extra spellings can be added via env vars.
-CHECKIN_WORDS = ["መግቢያ", "መግብያ", "መግቢአ"] + [
+# Misspellings seen in the group's history: መገቢያ, መግበያ (and መመግበያ, which contains it), መወጫ.
+CHECKIN_WORDS = ["መግቢያ", "መግብያ", "መግቢአ", "መገቢያ", "መግበያ"] + [
     w for w in os.getenv("EXTRA_CHECKIN_WORDS", "").split(",") if w.strip()
 ]
-CHECKOUT_WORDS = ["መውጫ", "መዉጫ"] + [
+CHECKOUT_WORDS = ["መውጫ", "መዉጫ", "መወጫ", "መውጪ"] + [
     w for w in os.getenv("EXTRA_CHECKOUT_WORDS", "").split(",") if w.strip()
 ]

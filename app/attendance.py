@@ -14,6 +14,13 @@ class Event:
 
 
 @dataclass
+class LeaveDay:
+    kind: str  # leave / rest / outside
+    fraction: float  # 0.5 or 1
+    part: Optional[str] = None  # am / pm for a half day
+
+
+@dataclass
 class Day:
     work_date: date
     # (start, end) sessions at work. start is None if they checked out without checking in;
@@ -21,7 +28,17 @@ class Day:
     intervals: List[Tuple[Optional[datetime], Optional[datetime]]] = field(default_factory=list)
     flags: List[str] = field(default_factory=list)
     worked: timedelta = timedelta()
-    status: str = ""  # only for today: in / lunch / left / absent
+    status: str = ""  # only for today: in / lunch / left / absent / leave
+    leave: Optional[LeaveDay] = None
+
+    @property
+    def full_leave(self) -> bool:
+        return bool(self.leave and self.leave.fraction >= 1)
+
+    @property
+    def absent(self) -> bool:
+        """Not at work and not excused by leave."""
+        return not self.intervals and not self.leave
 
     @property
     def present(self) -> bool:
@@ -58,6 +75,9 @@ class Day:
     def late(self) -> bool:
         if not self.arrival:
             return False
+        # Leave covering the morning (a full day, a morning, or an unspecified half day) excuses arriving late.
+        if self.leave and (self.leave.fraction >= 1 or self.leave.part != "pm"):
+            return False
         start = datetime.combine(self.work_date, config.WORK_START, tzinfo=config.TZ)
         return self.arrival > start + timedelta(minutes=config.LATE_GRACE_MINUTES)
 
@@ -73,7 +93,9 @@ def in_lunch_window(t: datetime) -> bool:
     return config.LUNCH_WINDOW_START <= t.timetz().replace(tzinfo=None) <= config.LUNCH_WINDOW_END
 
 
-def build_day(work_date: date, events: List[Event], now: Optional[datetime] = None) -> Day:
+def build_day(
+    work_date: date, events: List[Event], now: Optional[datetime] = None, leave: Optional[LeaveDay] = None
+) -> Day:
     """Pair check-ins with check-outs.
 
     Duplicate check-ins are ignored (the first one counts); a duplicate
@@ -81,7 +103,7 @@ def build_day(work_date: date, events: List[Event], now: Optional[datetime] = No
     """
     now = now or datetime.now(config.TZ)
     is_today = work_date == now.date()
-    day = Day(work_date)
+    day = Day(work_date, leave=leave)
     start: Optional[datetime] = None
     for e in sorted(events, key=lambda e: e.at):
         if e.kind == "in":
@@ -112,9 +134,13 @@ def build_day(work_date: date, events: List[Event], now: Optional[datetime] = No
     if day.intervals and day.intervals[-1][1] is None and not is_today:
         day.flags.append("no check-out")
 
+    if day.intervals and day.intervals[-1][1] is None and not is_today and day.leave and day.leave.part == "pm":
+        # Afternoon off: not checking out at lunch isn't a mistake worth flagging.
+        day.flags.remove("no check-out")
+
     if is_today:
         if not day.intervals:
-            day.status = "absent"
+            day.status = "leave" if day.leave else "absent"
         elif day.intervals[-1][1] is None:
             day.status = "in"
         elif in_lunch_window(day.intervals[-1][1]) and now.timetz().replace(tzinfo=None) <= config.LUNCH_WINDOW_END:

@@ -22,6 +22,7 @@
   <div class="tile hero"><div class="k">Members</div><div class="v">{{ rows|length }}</div></div>
   <div class="tile" style="--c: var(--g-600)"><div class="k"><i></i>Days present (all)</div><div class="v">{{ total_present }}</div></div>
   <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Late arrivals</div><div class="v">{{ total_late }}</div></div>
+  <div class="tile" style="--c: var(--lv)"><div class="k"><i></i>Leave days</div><div class="v">{{ rows|sum(attribute='s.leave_days')|round(1)|replace('.0', '') }}</div></div>
   <div class="tile" style="--c: var(--amber)"><div class="k"><i></i>Days with issues</div><div class="v">{{ rows|sum(attribute='s.flag_days') }}</div></div>
 </div>
 
@@ -29,7 +30,7 @@
   <div class="card-head"><h2>Summary</h2><span class="hint">Click a name for their day-by-day record</span></div>
   <div class="scroll">
   <table>
-    <thead><tr><th>Member</th><th>Days present</th><th>Total worked</th><th>Avg per day</th><th>Avg check-in</th><th>Late days</th><th>Issues</th></tr></thead>
+    <thead><tr><th>Member</th><th>Days present</th><th>Total worked</th><th>Avg per day</th><th>Avg check-in</th><th>Late days</th><th>Leave</th><th>Absent</th><th>Issues</th></tr></thead>
     <tbody>
     {% for r in rows %}
     <tr>
@@ -39,9 +40,11 @@
       <td class="num">{{ r.s.avg_day|dur or '—' }}</td>
       <td class="num">{{ r.s.avg_arrival|t or '—' }}</td>
       <td class="num">{% if r.s.late_days %}<span class="tag late">{{ r.s.late_days }}</span>{% else %}<span class="dash">0</span>{% endif %}</td>
+      <td class="num">{% if r.s.leave_days %}<span class="tag lv-leave">{{ r.s.leave_days|round(1)|replace('.0', '') }}</span>{% else %}<span class="dash">0</span>{% endif %}</td>
+      <td class="num">{% if r.s.absent_days %}<span class="tag late">{{ r.s.absent_days }}</span>{% else %}<span class="dash">0</span>{% endif %}</td>
       <td class="num">{% if r.s.flag_days %}<span class="tag warn">{{ r.s.flag_days }}</span>{% else %}<span class="dash">0</span>{% endif %}</td>
     </tr>
-    {% else %}<tr><td colspan="7" class="empty">{{ icon('inbox') }}No attendance recorded this month.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="9" class="empty">{{ icon('inbox') }}No attendance recorded this month.</td></tr>{% endfor %}
     </tbody>
   </table>
   </div>
@@ -54,6 +57,7 @@
     <div class="legend">
       <span><span class="cell ok"></span>On time</span>
       <span><span class="cell late"></span>Late</span>
+      <span><span class="cell lv"></span>Leave</span>
       <span><span class="cell flag"></span>Missing check-in/out</span>
       <span><span class="cell no"></span>Absent</span>
     </div>
@@ -66,9 +70,9 @@
     <tr><td>{{ who(r.member, "/member/%s?m=%s"|format(r.member.user_id, first.strftime('%Y-%m'))) }}</td>
     {% for d in days %}{% set b = r.days[d] %}
       <td class="{{ 'weekend' if d.weekday() == 6 }}">
-        <a class="cell {{ 'flag' if b.flags else ('late' if b.present and b.late else ('ok' if b.present else 'no')) }}"
+        <a class="cell {{ ('lv half' if b.present else 'lv') if b.leave and (not b.present or b.leave.fraction < 1) else ('flag' if b.flags else ('late' if b.present and b.late else ('ok' if b.present else 'no'))) }}"
            href="/?d={{ d.isoformat() }}"
-           title="{{ r.member.name }} · {{ d.strftime('%a %d %b') }}: {% if b.present %}{{ b.arrival|t }}{% if b.departure %} – {{ b.departure|t }}{% endif %}, {{ b.worked|dur }}{% else %}absent{% endif %}{% for f in b.flags %} ({{ f }}){% endfor %}">{{ '!' if b.flags else '' }}</a>
+           title="{{ r.member.name }} · {{ d.strftime('%a %d %b') }}: {% if b.present %}{{ b.arrival|t }}{% if b.departure %} – {{ b.departure|t }}{% endif %}, {{ b.worked|dur }}{% else %}{{ 'absent' if not b.leave }}{% endif %}{% if b.leave %} {{ leave_kinds[b.leave.kind] }}{% if b.leave.fraction < 1 %} (half day){% endif %}{% endif %}{% for f in b.flags %} ({{ f }}){% endfor %}">{{ '!' if b.flags else '' }}</a>
       </td>
     {% endfor %}</tr>
     {% endfor %}

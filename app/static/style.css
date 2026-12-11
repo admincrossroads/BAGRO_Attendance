@@ -253,3 +253,25 @@ a.name:hover { color: var(--g-700); text-decoration: underline; }
   .content { padding: 0 16px 32px; }
   .tl, .tl-scale { width: 160px; }
 }
+
+/* ------------------------------------------------------------ Leave */
+:root { --lv: #2f5fb3; --lv-bg: #e8effb; --rest: #7a4fb3; --rest-bg: #f1eafb; --out: #1f7a78; --out-bg: #e3f3f2; }
+.pill.lv-leave, .tag.lv-leave { background: var(--lv-bg); color: var(--lv); }
+.pill.lv-rest, .tag.lv-rest { background: var(--rest-bg); color: var(--rest); }
+.pill.lv-outside, .tag.lv-outside { background: var(--out-bg); color: var(--out); }
+.cell.lv { background: #b9cdf0; }
+.cell.lv.half { background: linear-gradient(135deg, #b9cdf0 50%, #bfe3cb 50%); }
+.nav .badge { margin-left: auto; background: #e0a31c; color: #1d1405; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; }
+.form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; padding: 16px 18px; }
+.form-row label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.form-row input, .form-row select, .inline-input { height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; min-width: 0; }
+.form-row input:focus, .form-row select:focus, .inline-input:focus { outline: none; border-color: var(--g-600); box-shadow: 0 0 0 3px rgba(43,138,75,.15); }
+.inline-form { display: flex; gap: 8px; align-items: center; }
+.inline-input { width: 260px; }
+.quote { color: var(--ink-2); background: #f6f8f5; border-radius: 8px; padding: 4px 9px; display: inline-block; max-width: 420px; white-space: normal; }
+.banner { display: flex; gap: 10px; align-items: center; padding: 11px 14px; border-radius: 11px; margin-bottom: 16px; font-size: 13.5px; }
+.banner svg { width: 18px; height: 18px; flex: none; }
+.banner.ok { background: var(--g-50); color: var(--g-700); }
+.banner.warn { background: var(--amber-bg); color: #8a5a08; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 900px) { .nav .badge { position: absolute; transform: translate(14px, -10px); } .nav a { position: relative; } .inline-input { width: 160px; } }

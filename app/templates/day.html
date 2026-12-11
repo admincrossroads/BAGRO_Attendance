@@ -29,6 +29,7 @@
   <div class="tile" style="--c: var(--amber)"><div class="k"><i></i>At lunch</div><div class="v">{{ counts.lunch }}</div></div>
   <div class="tile" style="--c: var(--slate)"><div class="k"><i></i>Left</div><div class="v">{{ counts.left }}</div></div>
   {% endif %}
+  <div class="tile" style="--c: var(--lv)"><div class="k"><i></i>On leave</div><div class="v">{{ counts.leave }}</div></div>
   <div class="tile" style="--c: var(--red)"><div class="k"><i></i>{{ "Not in yet" if is_today else "Absent" }}</div><div class="v">{{ counts.absent }}</div></div>
   <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Late after {{ config.WORK_START.strftime('%H:%M') }}</div><div class="v">{{ counts.late }}</div></div>
 </div>
@@ -71,5 +72,5 @@
   </div>
 </div>
 
-<p class="note">{{ icon('info') }}<span>A check-out between {{ config.LUNCH_WINDOW_START.strftime('%H:%M') }} and {{ config.LUNCH_WINDOW_END.strftime('%H:%M') }} followed by a check-in counts as lunch, and isn't counted as worked time. On the day bar, green is time at work and the red line is the {{ config.WORK_START.strftime('%H:%M') }} start.</span></p>
+<p class="note">{{ icon('info') }}<span>Leave posted in the group (for example <b>ሴና ፍቃድ</b>) shows here instead of "absent", and isn't counted as late. A check-out between {{ config.LUNCH_WINDOW_START.strftime('%H:%M') }} and {{ config.LUNCH_WINDOW_END.strftime('%H:%M') }} followed by a check-in counts as lunch, and isn't counted as worked time. On the day bar, green is time at work and the red line is the {{ config.WORK_START.strftime('%H:%M') }} start.</span></p>
 {% endblock %}

@@ -4,31 +4,41 @@
 
 {% block heading %}
 <h1>Members</h1>
-<div class="sub">{{ members|length }} people · added automatically from the group</div>
+<div class="sub">{{ members|selectattr('hidden', 'equalto', false)|list|length }} followed · {{ members|selectattr('hidden')|list|length }} not followed</div>
 {% endblock %}
 
 {% block content %}
-<div class="card">
-  <div class="card-head"><h2>Everyone who has checked in</h2><span class="hint">Hidden people are left out of the dashboard and exports. Their messages are kept.</span></div>
+{% for group, title, hint in [(false, 'Followed', 'Shown on the dashboard and in exports.'), (true, 'Not followed', 'People who posted in the group but are not on the staff list. Their messages are kept; click Follow to show them.')] %}
+{% set people = members|selectattr('hidden', 'equalto', group)|list %}
+{% if people or not group %}
+<div class="card {{ 'section' if group }}">
+  <div class="card-head"><h2>{{ title }} · {{ people|length }}</h2><span class="hint">{{ hint }}</span></div>
   <div class="scroll">
   <table>
-    <thead><tr><th>Member</th><th>Username</th><th>Telegram ID</th><th>On dashboard</th><th></th></tr></thead>
+    <thead><tr><th>Member</th><th>Name on dashboard &amp; nicknames used in leave messages</th><th></th></tr></thead>
     <tbody>
-    {% for m in members %}
-    <tr>
+    {% for m in people %}
+    <tr id="m{{ m.user_id }}">
       <td>{{ who(m, "/member/%s"|format(m.user_id)) }}</td>
-      <td>{% if m.username %}<a href="https://t.me/{{ m.username }}" target="_blank" rel="noopener">@{{ m.username }}</a>{% else %}<span class="muted">none set</span>{% endif %}</td>
-      <td class="num muted">{{ m.user_id }}</td>
-      <td>{% if m.hidden %}<span class="pill left">Hidden</span>{% else %}<span class="pill in">Shown</span>{% endif %}</td>
+      <td>
+        <form class="inline-form" method="post" action="/member/{{ m.user_id }}/aliases">
+          <input class="inline-input" name="name" value="{{ m.name }}" aria-label="Name on dashboard" style="width:170px" title="Name on dashboard{{ ' (kept even if they change their Telegram name)' if m.name_locked }}">
+          <input class="inline-input" name="aliases" value="{{ m.aliases or '' }}" placeholder="e.g. ሴና, Sena" aria-label="Nicknames, separated by commas" title="Names people use in leave messages, separated by commas">
+          <button class="btn sm">Save</button>
+        </form>
+      </td>
       <td style="text-align:right">
         <form method="post" action="/member/{{ m.user_id }}/hide?hidden={{ 0 if m.hidden else 1 }}">
-          <button class="btn sm">{{ 'Show' if m.hidden else 'Hide' }}</button>
+          <button class="btn sm {{ 'primary' if m.hidden }}">{{ 'Follow' if m.hidden else 'Stop following' }}</button>
         </form>
       </td>
     </tr>
-    {% else %}<tr><td colspan="5" class="empty">{{ icon('inbox') }}No members yet. They're added when they first send <b>መግቢያ</b> or <b>መውጫ</b>.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="3" class="empty">{{ icon('inbox') }}No one yet.</td></tr>{% endfor %}
     </tbody>
   </table>
   </div>
 </div>
+{% endif %}
+{% endfor %}
+<p class="note">{{ icon('info') }}<span>Nicknames let the bot recognise leave messages like <b>ሴና ፍቃድ</b>: separate them with commas. Spelling variants such as ህ/ሕ, ሰ/ሠ and ፀ/ጸ are matched automatically.</span></p>
 {% endblock %}

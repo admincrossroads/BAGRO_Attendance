@@ -30,6 +30,8 @@
   <div class="tile" style="--c: var(--g-600)"><div class="k"><i></i>Avg per day</div><div class="v">{{ s.avg_day|dur or '—' }}</div></div>
   <div class="tile" style="--c: var(--slate)"><div class="k"><i></i>Avg check-in</div><div class="v">{{ s.avg_arrival|t or '—' }}</div></div>
   <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Late days</div><div class="v">{{ s.late_days }}</div></div>
+  <div class="tile" style="--c: var(--lv)"><div class="k"><i></i>Leave days</div><div class="v">{{ s.leave_days|round(1)|replace('.0', '') }}</div></div>
+  <div class="tile" style="--c: var(--red)"><div class="k"><i></i>Absent days</div><div class="v">{{ s.absent_days }}</div></div>
 </div>
 
 <div class="card">
